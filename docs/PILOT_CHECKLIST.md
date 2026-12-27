@@ -3,7 +3,7 @@
 Field checklist for the first pilot restaurants. It covers BACKLOG items **P1** (Web Push on real devices) and
 **P2** (real host, TLS, stable VAPID pair, platform operator), and turns the MVP success criteria
 ([ReadyBell_MVP_Definition.md](product/ReadyBell_MVP_Definition.md), section 9) into measurable pass/fail checks.
-P3 (backups) is a separate backlog item; the QR hand-over flow (P4) is built, see [section 5](#5-known-limitations).
+Backups (P3) are described in [DEPLOYMENT.md](DEPLOYMENT.md#backup--restore); the QR hand-over flow (P4) is built, see [section 5](#5-known-limitations).
 
 Related: [DEPLOYMENT.md](DEPLOYMENT.md), [API_INTEGRATION.md](API_INTEGRATION.md), [BACKLOG.md](BACKLOG.md).
 
@@ -27,9 +27,9 @@ Copy `.env.example` to `.env` (never commit it). `docker-compose.yml` refuses to
 |---|---|---|
 | `DB_PASSWORD` | yes | Any strong password. |
 | `JWT_SECRET` | yes | `openssl rand -base64 48` (at least 32 characters). Changing it signs everybody out. |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | yes for push | `python3 scripts/generate-vapid-keys.py` (needs the Python `cryptography` package). Run it **once**, store the pair in your secret store and reuse it on every deploy: changing it invalidates every customer subscription. Without real keys compose falls back to placeholders, `/api/push/config` reports `enabled: false` and the customer page hides "Notify me". |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | yes for push | `python3 scripts/generate-vapid-keys.py` (needs the Python `cryptography` package). Run it **once**, store the pair in your secret store and reuse it on every deploy: changing it invalidates every customer subscription. With push enabled and no real keys the app refuses to start; `VAPID_ENABLED=false` runs it without push, and the customer page then hides "Notify me". |
 | `PLATFORM_ADMIN_USERNAME` | yes | e.g. `platform`. |
-| `PLATFORM_ADMIN_PASSWORD_HASH` | yes | bcrypt hash with the `{bcrypt}` prefix and every `$` doubled to `$$` (Compose would otherwise mangle it). Command from `.env.example`: `echo "{bcrypt}$(htpasswd -bnBC 10 "" 'your-password' \| tr -d ':\n' \| sed 's/$2y/$2a/; s/\$/$$/g')"` (`htpasswd` is in `apache2-utils` / `httpd-tools`; the `\|` is only table escaping, type a plain `|` in the shell). Use a long random password. |
+| `PLATFORM_ADMIN_PASSWORD_HASH` | yes | bcrypt hash with the `{bcrypt}` prefix and every `$` doubled to `$$` (Compose would otherwise mangle it). Command from `.env.example`: `echo "{bcrypt}$(htpasswd -bnBC 10 "" 'your-password' \| tr -d ':\n' \| sed 's/$2y/$2a/; s/\$/$$/g')"` (`htpasswd` is in `apache2-utils` / `httpd-tools`; the `\|` is only table escaping, type a plain in the shell). Use a long random password. |
 | `RATE_LIMIT_TRUSTED_PROXIES` | behind a proxy | IP or CIDR list, e.g. `10.0.0.0/8`. |
 | `CORS_ALLOWED_ORIGINS` | only if the UI is on another origin | Leave empty for the single container. |
 
@@ -197,12 +197,12 @@ Notifications: the `notification` table as in 3.4 (it has `tenant_id`). Complain
 | Situation | Action |
 |---|---|
 | One restaurant misbehaves or must stop | Platform operator, **Restaurants**, **Deactivate**: new customer sessions are refused; existing sessions and orders stay. |
-| Staff account compromised | Restaurant admin, **Staff**, **Deactivate** the account. Tokens live 1 h with a 7-day refresh grace; rotating `JWT_SECRET` signs everybody out. |
-| Push misbehaving (wrong content, push service errors) | Configuration `readybell.vapid.enabled=false` makes `/api/push/config` report `enabled: false`, so the customer page hides **Notify me**; tracking and live updates keep working. Via env that is `READYBELL_VAPID_ENABLED=false` using Spring relaxed binding, but `docker-compose.yml` does not pass it through, so add it to the `app` environment first. Not tested. |
+| Staff account compromised | Restaurant admin, **Staff**, **Deactivate** the account. Tokens live 1 h with a 24 h refresh grace; rotating `JWT_SECRET` signs everybody out. |
+| Push misbehaving (wrong content, push service errors) | Set `VAPID_ENABLED=false` in `.env` and recreate the app container: `/api/push/config` reports `enabled: false`, so the customer page hides **Notify me**; tracking and live updates keep working. Not tested. |
 | Public endpoint abuse | Block at the proxy or lower the limits in `application.yml` (`readybell.rate-limit.rules`). `RATE_LIMIT_ENABLED=false` turns the limiter off; do not use it in production. |
-| Bad release | Redeploy the previous image. Flyway migrations are forward-only (V1-V3 exist); never edit an applied one; restore from backup if a schema change must be undone. |
+| Bad release | Redeploy the previous image. Flyway migrations are forward-only; never edit an applied one; restore from backup if a schema change must be undone. |
 | Whole pilot stops | `docker compose stop app`; staff fall back to the pager/number process. Data stays in the `pgdata` volume. |
-| Data loss | No backup job exists yet (BACKLOG P3). At minimum schedule `pg_dump` and test one restore before the pilot. |
+| Data loss | Before the pilot start the backup job (`docker compose --profile backup up -d backup`), copy the dumps off the host and run `backup-drill.sh`; see [DEPLOYMENT.md](DEPLOYMENT.md#backup--restore). |
 
 ### 4.5 Contacts
 
@@ -220,11 +220,11 @@ Notifications: the `notification` table as in 3.4 (it has `tenant_id`). Complain
 - **The QR is handed over in person.** There is no "type your receipt number" page: numbers are small and sequential, so anyone could guess them. Staff show the QR of an order (the dialog after *New order*, or the QR icon in the orders list) or keep `/display` open on a second screen for the customer. Once the customer's phone opens the link the QR is hidden ("Customer connected") so the next person in the queue cannot scan it; staff can bring it back with one click. The link is the customer's key: if it is photographed by someone else, that person follows the order too.
 - **iOS needs the installed PWA.** Safari on iPhone (16.4+) delivers Web Push only to a site added to the Home Screen and opened from there. Customers must follow the hint on the page; expect some to skip it.
 - **Alertmanager is not set up.** The metrics and Prometheus alert rules exist ([MONITORING.md](MONITORING.md)); route them to a channel yourself and watch the `notification` / `outbox_event` tables during the pilot.
-- **No backups (BACKLOG P3).**
+- **Backups are opt-in.** A plain `docker compose up` does not start the backup job, and dumps stay on the host until you copy them off.
 - **Delivery time is not recorded by the system**; measure it by hand (3.1).
 - **Sessions expire**: hourly housekeeping ends sessions older than 24 h with no open orders and deletes their push subscriptions.
 - **Push TTL is 1 hour**: a phone that stays offline longer never gets the "ready" ping. Our own retries stop earlier: a push the push service could not take within 10 minutes of READY is dropped (`readybell.push.deadline`).
 - **Personal data is removed automatically**: a finished order loses the customer name, item names and the link to its session after 30 days (configurable 7-365), the customer can erase it earlier on the order page, and anonymous timings stay. The privacy notice, the processing agreement and the consent text are drafts in [privacy/](privacy/) that a lawyer must finish **before a pilot with real customers**.
 - **Staff tokens live in browser `localStorage`** (BACKLOG S3); use staff-only devices.
-- The staff panel is English only (BACKLOG Q2); the customer page has English and Ukrainian.
+- The staff panel and the customer page have English and Ukrainian; the header, the date-range filter, the operator's restaurants page and server error texts are still English (BACKLOG Q2).
 - This document was written from the code and docs, not from a pilot run; nothing here has been verified on real devices or a real host.

@@ -74,8 +74,8 @@ of outbox events, PostgreSQL Row-Level Security as a second tenant barrier, keys
 ## Not in this plan (still in the backlog)
 
 Operations before the pilot (P1 push on real devices, P2 deployment, P3 PostgreSQL backups) need a real host and
-devices, so they are not coding tasks; keep following [BACKLOG.md](BACKLOG.md). Also left there: R2 alerting,
-R3 single-node housekeeping, S3 token storage, A1–A3 architecture follow-ups, U1/U2 frontend refactors, Q2 i18n,
+devices, so they are not coding tasks; keep following [BACKLOG.md](BACKLOG.md). Also left there: R2 alert routing,
+S3 token storage, A1–A3 architecture follow-ups, U1/U2 frontend refactors, Q2 i18n,
 Q3 remaining accessibility gaps, Q4 customer page extras, Q5 `.kiro` specs.
 
 ## Progress

@@ -22,7 +22,7 @@ The ordered plan for what to do next, with specifications and status, is in [IMP
 | S2 (done, T07) | Replace `/api/orders/stream?token=` with a short-lived single-use ticket | S | Avoids long-lived tokens in logs |
 | S3 | Move the staff token out of `localStorage` (httpOnly cookie + CSRF) or shorten TTL/refresh | M | Decide with the threat model |
 | S4 (done, T08) | Rate-limit public endpoints (`POST /api/sessions`, subscriptions) per IP | S | Redis-backed, like the login throttle |
-| R2 | Alerting on the Prometheus metrics (push failures, 5xx, SSE connections) and custom counters (sessions started, pushes sent/failed) | M | Metrics endpoint exists; no custom meters yet |
+| R2 (partly done) | Alerting on the Prometheus metrics. Custom meters and alert rules exist ([MONITORING.md](MONITORING.md)); Alertmanager routing is not set up | S | Nobody is notified when a rule fires |
 | R3 (done, T19) | Run housekeeping on one node only (PostgreSQL advisory lock) | S | Every replica schedules it; the first to take the lock runs the round |
 
 ## P2: architecture follow-ups (from the review)
@@ -32,7 +32,7 @@ The ordered plan for what to do next, with specifications and status, is in [IMP
 | A1 | `OrderQueryUseCase` for list/poll so no controller touches `OrderRepository` | S |
 | A2 | One place for exception mapping: move the two `PlatformAdminController` handlers into `GlobalExceptionHandler` (check response shapes first) | S |
 | A3 (gone) | The dev test-data tool was removed together with its endpoints and the dashboard buttons | – |
-| F1 | Per-restaurant sequential order numbers (`#101`) instead of UUID prefixes | M |
+| F1 (done, T11) | Per-restaurant sequential order numbers (`#101`) instead of UUID prefixes | M |
 | U1 | Split `api.ts` into HTTP core + endpoint modules | M |
 | U2 | Fix the 7 react-refresh warnings by separating context objects/hooks from providers (as done for the restaurant context) | S |
 
@@ -40,12 +40,12 @@ The ordered plan for what to do next, with specifications and status, is in [IMP
 
 | ID | Task | Size |
 |----|------|------|
-| Q1 | Browser E2E (Playwright): login, New order, QR link, customer sees READY | M |
+| Q1 (done, T10) | Browser E2E (Playwright): login, New order, QR link, customer sees READY | M |
 | Q2 | i18n for the staff panel (uk/en); the customer page already has both | M | Mostly done (T24): sign-in, navigation, dashboard, orders table, status labels, new order, QR dialog, customer display, staff and settings. Left in English: the header (search, sound, theme), the date-range filter, the operator's restaurants page, error texts that come from the server |
-| Q3 | Accessibility gaps from `UI_QUALITY.md` (aria-sort, skip link, aria-current, live regions) and four colour pairs below 3:1 | M |
+| Q3 | Accessibility gaps from `UI_QUALITY.md` (skip link, status-change announcements, headings) and four colour pairs below 3:1. `aria-sort` and `aria-current` are done | M |
 | Q4 | Customer page: "order cancelled" push (done, T23), order history of a session, add-to-home-screen prompt | M |
 | Q5 | Decide the fate of `.kiro/specs/*` (historical specs): archive or delete the three UI/integration ones that no longer describe the code | S |
-| Q6 | Staff UX: sound/vibration on new order, status change from the QR dialog, edit/cancel order | M |
+| Q6 (partly done) | Staff UX: status change from the QR dialog, edit order. Sound/vibration on new order (T13) and cancel are done | M |
 
 ## Done in the cleanup that produced this list
 
