@@ -56,15 +56,13 @@ where possible, now enforced by tests. No behaviour changed.
    thin query path; a `OrderQueryUseCase` would be cleaner (BACKLOG A1).
 2. *(Resolved: the dev-only test-data controller was removed.)*
 3. **Exception mapping is split**: 22 handlers in `GlobalExceptionHandler`, 2 local ones in `PlatformAdminController` (BACKLOG A2).
-4. **`enableTenantFilter(...)` is called by hand in 17 repository methods.** Forgetting one leaks across tenants; isolation tests
-   cover the main paths, not every method (BACKLOG S1).
-5. **Order numbers** are the first 8 hex characters of the UUID: readable, not guaranteed unique, not sequential (BACKLOG F1).
+4. *(Resolved: the tenant filter is bound structurally, with a guard test, T06.)*
+5. *(Resolved: order numbers are sequential per restaurant, T11.)*
 6. **`api.ts` is a ~970-line module** (HTTP core, interceptors, token refresh, endpoints). It works and is tested but is the
    largest unit left to split (BACKLOG U1).
 
 ## Risks worth watching
 
-- Staff JWT is kept in browser storage (XSS exposure) and the SSE stream takes it as `?token=` (shows up in proxy logs). CSP limits
-  the first; the second needs a short-lived ticket (BACKLOG S2).
+- Staff JWT is kept in browser storage (XSS exposure); CSP limits it (BACKLOG S3). The SSE stream takes a single-use ticket (T07).
 - Web Push is untested on real devices; iOS only works for a Home-Screen PWA over HTTPS (BACKLOG P1).
 - Single-node assumptions: SSE registry is in memory (Redis relay exists), housekeeping is scheduled on every replica but runs under a PostgreSQL advisory lock, so one at a time (T19).

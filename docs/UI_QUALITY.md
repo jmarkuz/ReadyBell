@@ -51,11 +51,11 @@ Formula: WebAIM relative luminance, ratio = (L1+0.05)/(L2+0.05).
 Initially 28/39 integration tests passed — the 11 failures were missing Router context in the test setup; fixed afterwards (39/39).
 
 ## Screen-reader audit (task 8.3) — open gaps
-Audit result: 7 of 10 criteria met. Gaps found (verify whether closed — `aria-current` and a skip link are **not** present in `src/` at the time of writing):
-1. **High**: `aria-sort` on `IncomingOrdersTable` headers did not update (stayed "none") on sorting.
+Audit result at the time: 7 of 10 criteria met. Status of the gaps found then:
+1. Closed (T03): `aria-sort` on `IncomingOrdersTable` headers follows the sorting.
 2. **High**: skip-to-main-content link missing in `Layout.tsx`.
-3. **High**: no `aria-current="page"` on the active `Sidebar` NavLink.
-4. Medium: real-time order updates not announced (needs `aria-live="polite"`; only `PageLoader`, `Dashboard`, `AuthProvider` have live regions).
+3. Closed: React Router's `NavLink` sets `aria-current="page"` on the active `Sidebar` link.
+4. Medium, partly closed: new orders are announced (`AlertProvider`, T13); announcing status changes was not verified.
 5. Medium: inconsistent heading hierarchy (h2/h3) on Dashboard and other pages.
 6. Medium: manual testing with real screen readers (NVDA / VoiceOver) not done.
 7. Low: richer ARIA descriptions, landmark verification, focus-trap check for dialogs.

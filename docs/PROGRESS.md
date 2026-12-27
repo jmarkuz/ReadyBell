@@ -13,7 +13,7 @@ Detailed per-task reports were removed; git history keeps them.
 | 7.2 / 7.4 Real-time | `useOrderUpdates` / `useOrderPolling` hooks (since removed: the dashboard now reloads from the API on SSE events via `useDashboardOrders`) |
 | 8.1 Semantic HTML & ARIA | `header[role=banner]`, `nav`, `main#main-content`, `role=search`, labelled controls, `aria-expanded/haspopup`, live regions |
 | 8.2 Keyboard navigation | 32 unit + 39 integration tests; integration suite initially 28/39 (missing Router context), fixed to 39/39 |
-| 8.3 Screen reader | 7 of 10 criteria met; **open gaps** (aria-sort, skip link, aria-current, live regions, headings) listed in [UI_QUALITY.md](UI_QUALITY.md) |
+| 8.3 Screen reader | 7 of 10 criteria met; remaining gaps (skip link, live regions, headings) listed in [UI_QUALITY.md](UI_QUALITY.md) |
 | 8.4 Colour contrast (WCAG AA) | Palette verified; primary text 21:1 / 12.5:1. A few pairs only meet 3:1 (secondary text on light surface 3.9, dark COMPLETED badge 3.5) — full tables in [UI_QUALITY.md](UI_QUALITY.md) |
 | 8.5 Responsive | Verified at 320 / 768 / 1024 px (emulation): no horizontal scroll except table, readable fonts, 44 px touch targets |
 | 8.6 Mobile theme persistence | `localStorage` key `readybell-theme` works on iOS Safari / Android Chrome (emulated); in Safari Private Mode it is cleared when the session ends |
@@ -48,7 +48,7 @@ Detailed per-task reports were removed; git history keeps them.
 ## Open items
 - Web Push has not been verified on real devices (Android Chrome, iOS Safari 16.4+ as an installed PWA) with real VAPID keys.
 - The QR is handed over in person (staff screen or the `/display` customer screen); a self-service "type your number" counter QR was built and removed because receipt numbers can be guessed.
-- No browser E2E suite (Playwright); `scripts/smoke.sh` covers the API flow only.
+- Browser E2E (Playwright) is in `dashboard-ui/e2e/`; `scripts/smoke.sh` covers the API flow of a deployment.
 - 7 react-refresh lint warnings (contexts that also export hooks).
 - Real-device mobile and real screen-reader testing (only emulation / automated tests were done).
 - Accessibility gaps from the screen-reader audit — see [UI_QUALITY.md](UI_QUALITY.md).
